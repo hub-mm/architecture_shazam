@@ -3,19 +3,22 @@ import { useState, useCallback } from 'react';
 
 export function useGenerate() {
   const [status, setStatus] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
+  const [outputUrl, setOutputUrl] = useState('');
   const [errorStatus, setErrorStatus] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const generate = useCallback(async (type, option, params) => {
     const { file, title, artist, album, release } = params;
 
     setErrorStatus('');
-    setImageUrl('');
+    setOutputUrl('');
 
     if (!file) {
       setErrorStatus('Please select a file first');
       return;
     }
+
+    setIsGenerating(true);
 
     // Build one FormData for analyse
     const formData = new FormData();
@@ -30,7 +33,11 @@ export function useGenerate() {
     try {
       // 1) Analyse
       setStatus('Extracting features…');
-      let res = await fetch('/api/analyse', { method: 'POST', body: formData });
+      let res = await fetch('/api/analyse', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData
+      });
       let json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Analyse failed');
 
@@ -40,6 +47,7 @@ export function useGenerate() {
       setStatus('Generating description…');
       res = await fetch('/api/describe', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           analysisId,
@@ -55,6 +63,7 @@ export function useGenerate() {
       setStatus('Rendering image…');
       res = await fetch('/api/render', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           promptId,
@@ -65,12 +74,16 @@ export function useGenerate() {
       if (!res.ok) throw new Error(json.error || 'Render failed');
 
       // Success!
-      setImageUrl(json.imageUrl);
+      setOutputUrl(json.url);
       setStatus('Done!');
+      return json;
     } catch (err) {
       console.error('generate error:', err);
       setStatus('');
       setErrorStatus(err.message || 'An unexpected error occurred');
+      return null;
+    } finally {
+      setIsGenerating(false);
     }
   }, []);
 
@@ -80,7 +93,8 @@ export function useGenerate() {
    */
   const generateFromUrl = useCallback(async (type, option, snippetInfo) => {
     setErrorStatus('');
-    setImageUrl('');
+    setOutputUrl('');
+    setIsGenerating(true);
 
     try {
       // Download the 30s clip
@@ -106,7 +120,11 @@ export function useGenerate() {
 
       // 1) Analyse
       setStatus('Extracting features…');
-      let res = await fetch('/api/analyse', { method: 'POST', body: formData });
+      let res = await fetch('/api/analyse', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData
+      });
       let json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Analyse failed');
       const analysisId = json.analysisId;
@@ -115,6 +133,7 @@ export function useGenerate() {
       setStatus('Generating description…');
       res = await fetch('/api/describe', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           analysisId,
@@ -129,6 +148,7 @@ export function useGenerate() {
       setStatus(`Rendering ${type}...`);
       res = await fetch('/api/render', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           promptId,
@@ -138,14 +158,25 @@ export function useGenerate() {
       json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Render failed');
 
-      setImageUrl(json.imageUrl);
+      setOutputUrl(json.url);
       setStatus('Done!');
+      return json;
     } catch (err) {
       console.error('generateFromUrl error:', err);
       setStatus('');
       setErrorStatus(err.message || 'Could not generate image');
+      return null;
+    } finally {
+      setIsGenerating(false);
     }
   }, []);
 
-  return { status, imageUrl, errorStatus, generate, generateFromUrl };
+  return {
+    status,
+    outputUrl,
+    errorStatus,
+    isGenerating,
+    generate,
+    generateFromUrl
+  };
 }

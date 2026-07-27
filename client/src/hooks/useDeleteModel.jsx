@@ -1,6 +1,4 @@
 // ./client/src/hooks/useDeleteModel.jsx
-import { useCallback } from 'react';
-
 export function useDeleteModel() {
     return async (id) => {
         if (!id) throw new Error('No model id provided');

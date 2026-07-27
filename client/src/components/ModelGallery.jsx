@@ -1,14 +1,10 @@
 // ./client/src/components/ModelGallery.jsx
 import React from "react";
-import { loadMyModels } from "../hooks/loadMyModels";
 import ModelWithActions from "./ModelWithActions";
 import './ImageGallery.css';
 
 
-export default function ModelGallery() {
-    const { models, loadingModels, reloadModels } = loadMyModels();
-
-    if (loadingModels) return <p>Loading your gallery...</p>;
+export default function ModelGallery({ models, onReload }) {
     if (!models.length) return <p>No Models generated yet.</p>;
 
     return (
@@ -19,7 +15,7 @@ export default function ModelGallery() {
                         id={m.id}
                         url={m.url}
                         filename={m.filename}
-                        onDeleted={reloadModels}
+                        onDeleted={onReload}
                     />
                 </div>
             ))}

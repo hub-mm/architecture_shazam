@@ -7,7 +7,7 @@ It ingests an audio snippet, extracts MIR features, uses an LLM to write a struc
 - End-to-end pipeline: Audio -> MIR features/metadata -> LLM brief -> SDXL image / 3D.
 - Prompt mediation: Two-stage LLM (“verbose brief” -> compact SDXL prompt), with optional prompt freezing.
 - Repeatability metrics: aHash/dHash/pHash + palette cosine -> Combined Repeatability Score (0–100).
-- Reproducibility: Per-output sidecar JSON + structured logs capture exact prompts, token counts, model/scheduler/steps, and environment.
+- Reproducibility: Per-output sidecar JSON + structured logs capture exact prompts, seed, model, scheduler, inference settings, and device.
 - Web UI: React SPA for uploading/searching previews, generating images/3D, and managing outputs.
 - Portable backend: Flask API + SQLAlchemy (SQLite in dev, PostgreSQL in prod).
 
@@ -24,65 +24,83 @@ Observability: structured logs + per-output sidecar JSON
 ```
 
 
-## Reasearch Questions
+## Research Questions
 - RQ1 / H1: For a fixed (song, building type, LLM), do repeated runs produce similar visuals?
     - Findings: Yes — moderate repeatability, strongest in palette and massing.
 - RQ2 / H2: What contributes more variance - prompting or the renderer?
     - Finding: Prompt freezing yields larger and more reliable gains than merely increasing denoising steps (with diminishing returns past mid-range steps).
 
-See the report’s Results chapter for details, tables, and exemplars.
-
-
 ## Quickstart
 ### Requirements
 - Python 3.10+ (3.11 recommended)
-- Node 18+ (for the SPA)
+- Node 20.19+ (for the SPA tooling)
+- [Ollama](https://ollama.com/) with the `deepseek-r1:14b` model
 - A CUDA-capable GPU is recommended for SDXL; GPU(MPS on silicon Mac)/CPU works but is slow.
-- API keys for:
-    - ACRCloud (fingerprinting)
-    - Meshy (3D)
-    - Spotify
+- ACRCloud credentials are required for audio fingerprinting.
+- Spotify credentials improve song search; iTunes is used as a fallback.
+- A Meshy key enables hosted 3D generation; local Shap-E is the fallback.
+- The first local run downloads SDXL, classifier, tokenizer, and Shap-E model assets.
 
 ### Setup
 #### 1) Clone & set up backend
 
 ```bash
-git clone https://git.cs.bham.ac.uk/projects-2024-25/mxm1646.git
+git clone https://github.com/mischamclaughlin/architecture_shazam.git
 
-cd mxm1646/
+cd architecture_shazam/
 
 python -m venv .venv
 source .venv/bin/activate # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-app.txt
+
+ollama pull deepseek-r1:14b
 ```
 
-#### 2) Create .env file
+#### 2) Create and initialise local configuration
+```bash
+cp .env.example .env
+python -m flask db upgrade
 ```
-# ./.env
 
-# ACRCloud
-ACRCLOUD_HOST=
-ACRCLOUD_ACCESS_KEY=
-ACRCLOUD_ACCESS_SECRET=
+Set a persistent random `SECRET_KEY` and add the service credentials you intend
+to use:
 
-# Spotify
-SPOTIPY_CLIENT_ID=
-SPOTIPY_CLIENT_SECRET=
+- ACRCloud (required for fingerprinting): `ACRCLOUD_HOST`, `ACRCLOUD_KEY`, and
+  `ACRCLOUD_SECRET`.
+- Spotify (optional; iTunes fallback): `SPOTIPY_CLIENT_ID` and
+  `SPOTIPY_CLIENT_SECRET`.
+- Meshy (optional; local Shap-E fallback): `MESHY_API_KEY`.
 
-# Meshy
-MESHY_API_KEY=
-```
+Ollama, iTunes, and MusicBrainz do not require API keys for this project. SQLite
+is the default; set `DATABASE_URL` for PostgreSQL or another SQLAlchemy database
+and install its SQLAlchemy driver.
 
 #### 3) Set up frontend
 ```bash
 cd ./client
 
-npm install # first time
+npm ci
 
 npm run dev
 npm run api # run in a different terminal to run flask
 ```
 Open the printed local URL (set to http://localhost:8000/ but could be different depending on .flaskenv setup)
+
+Only `client/package.json` owns browser dependencies; a root-level `npm install`
+is not required.
+
+### Checks
+
+```bash
+python -m unittest discover -s tests -v
+cd client
+npm run lint
+npm run build
+```
+
+`requirements.txt` is retained as the original full research-environment
+snapshot. Use the smaller `requirements-app.txt` for the application and
+`requirements-test.txt` for backend checks.
 
 
 ## Configuration & Controls
@@ -92,7 +110,7 @@ Scheduler = DPM-Solver++ · Guidance = 6.5 · Resolution = 1024×1024 · No nega
 inference steps ∈ {10, 25, 50} · prompt freezing
 
 - Tokenisation:  
-Compact SDXL prompts are clamped to ≤77 tokens on both CLIP encoders to avoid silent truncation (repo IDs and counts stored in sidecars).
+Compact SDXL prompts are clamped to ≤77 tokens on both CLIP encoders to avoid silent truncation.
 
 
 ## Running the Experiments
@@ -122,7 +140,9 @@ Compact SDXL prompts are clamped to ≤77 tokens on both CLIP encoders to avoid 
 
 ## LSEPI (Legal, Social, Ethical, Professional)
 - Legal/ToS: Use short public previews for catalogue audio; do not store raw audio. Respect ACRCloud/Meshy terms and model licences.
-- Privacy: Sidecars/logs omit raw audio; store only features, prompts, and outputs. Provide a data-deletion path.
+- Privacy: Uploaded audio is held in a temporary file only while analysis runs,
+  then deleted. Generated assets and their metadata remain until the owner
+  deletes them.
 - Bias/Transparency: Classifier/KB biases can propagate; we log tags sent to the LLM and clearly label AI-generated outputs.
 - Reproducibility: Pinned dependencies and environment capture; single-host per condition.
 
@@ -133,7 +153,7 @@ Compact SDXL prompts are clamped to ≤77 tokens on both CLIP encoders to avoid 
 - Frontend: React (SPA)
 - Backend: Flask, SQLAlchemy (SQLite/PostgreSQL)
 - Audio/MIR: librosa, ACRCloud, MusicBrainz/Wikipedia for metadata
-- LLM: open-weights via local runner (e.g., ollama) or API; two-stage prompting
+- LLM: `deepseek-r1:14b` through a running local Ollama service; two-stage prompting
 - Image: SDXL via Hugging Face diffusers
 - 3D: Meshy service (primary) -> Shap-E fallback (local)
 - Analysis: Python + notebooks/scripts; CSV outputs
@@ -147,6 +167,6 @@ Hugging Face diffusers/transformers, librosa, MusicBrainz/Wikipedia, ACRCloud, M
 
 
 ## License
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
 
 **Notes:** Third-party models, weights, and services (e.g., SDXL, Meshy, ACRCloud) have their own licenses/ToS; this repo’s MIT license does not grant rights to redistribute those assets.

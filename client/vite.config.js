@@ -4,6 +4,10 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    // The isolated Three.js/model-viewer chunk loads only when 3D is opened.
+    chunkSizeWarningLimit: 1400,
+  },
   server: {
     proxy: {
       '/api': {

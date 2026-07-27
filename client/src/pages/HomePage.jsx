@@ -1,53 +1,62 @@
 // ./client/src/pages/HomePage.jsx
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
+import { Link } from 'react-router-dom';
 import DragDropUpload from '../components/DragDropUpload';
 import SpotifySearch from '../components/SongSearch';
 import StatusMessage from '../components/StatusInfo';
 import ErrorStatusMessage from '../components/ErrorStatus';
 import LatestImage from '../components/LatestImage';
-import LatestModel from '../components/LatestModel';
 
 import { useGenerate } from '../hooks/useGenerate';
 
 import './HomePage.css';
 
-export default function HomePage() {
+const LatestModel = lazy(() => import('../components/LatestModel'));
+
+export default function HomePage({ user }) {
     const [file, setFile] = useState(null);
     const [snippetInfo, setSnippetInfo] = useState(null);
     const [query, setQuery] = useState('');
     const [refreshKey, setRefreshKey] = useState(0);
+    const [modelOpen, setModelOpen] = useState(false);
     const [option, setOption] = useState('house')
 
-    const { status, errorStatus, generate, generateFromUrl } = useGenerate();
+    const {
+        status,
+        errorStatus,
+        isGenerating,
+        generate,
+        generateFromUrl
+    } = useGenerate();
 
-    const handleTrackLookup = ({ title, artist, preview_url }) => {
-        setQuery(title);
-        setSnippetInfo({ title, artist, preview_url });
+    const handleTrackLookup = (track) => {
+        setQuery(track.title);
+        setSnippetInfo(track);
         setFile(null);
     };
 
     const handleGenerateClick = async (type, option) => {
-        try {
-            if (snippetInfo?.preview_url) {
-                await generateFromUrl(type, option, snippetInfo);
-            } else if (file) {
-                await generate(type, option, { file, title: query });
-            }
-        } catch (e) {
-            console.error('Generation failed: ', e);
-        };
+        const result = snippetInfo?.preview_url
+            ? await generateFromUrl(type, option, snippetInfo)
+            : await generate(type, option, { file, title: query });
 
-        setFile(null);
-        setSnippetInfo(null);
-        setQuery('');
-        setRefreshKey(k => k + 1);
+        if (result) {
+            setFile(null);
+            setSnippetInfo(null);
+            setQuery('');
+            setRefreshKey(k => k + 1);
+            if (type === 'model') setModelOpen(true);
+        }
     };
 
-    const uploadKey = file
-        ? file.name
-        : snippetInfo?.preview_url
-            ? snippetInfo.title
-            : 'empty';
+    if (user === undefined) return <p>Checking your session…</p>;
+    if (!user) {
+        return (
+            <div className="home-page">
+                <p>Please <Link to="/login">log in</Link> to generate architecture.</p>
+            </div>
+        );
+    }
 
     return (
         <div className="home-page">
@@ -80,21 +89,21 @@ export default function HomePage() {
                         onClick={() => handleGenerateClick('image', option)}
                         disabled={
                             (!file && !(snippetInfo?.preview_url)) ||
-                            status.includes('…')
+                            isGenerating
                         }
                         className="generate-button"
                     >
-                        {status && status !== 'Done!' ? 'Generating…' : 'Generate Image'}
+                        {isGenerating ? 'Generating…' : 'Generate Image'}
                     </button>
                     <button
                         onClick={() => handleGenerateClick('model', option)}
                         disabled={
                             (!file && !(snippetInfo?.preview_url)) ||
-                            status.includes('…')
+                            isGenerating
                         }
                         className="generate-button"
                     >
-                        {status && status !== 'Done!' ? 'Generating…' : 'Generate Model'}
+                        {isGenerating ? 'Generating…' : 'Generate Model'}
                     </button>
                 </div>
 
@@ -110,10 +119,18 @@ export default function HomePage() {
                         <LatestImage key={refreshKey} />
                     </div>
                 </details>
-                <details className='view-generation' open>
+                <details
+                    className='view-generation'
+                    open={modelOpen}
+                    onToggle={event => setModelOpen(event.currentTarget.open)}
+                >
                     <summary>Latest Model</summary>
                     <div>
-                        <LatestModel key={refreshKey} />
+                        {modelOpen && (
+                            <Suspense fallback={<p>Loading 3D viewer…</p>}>
+                                <LatestModel key={refreshKey} />
+                            </Suspense>
+                        )}
                     </div>
                 </details>
             </div>

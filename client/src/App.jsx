@@ -15,7 +15,7 @@ import useLogout from './hooks/useLogout.jsx'
 
 
 function App() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(undefined);
   const logout = useLogout(() => setUser(null));
 
   useEffect(() => {

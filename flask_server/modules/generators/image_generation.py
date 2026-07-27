@@ -15,8 +15,10 @@ from flask_server.modules.logger import default_logger
 
 @dataclass
 class ImageMetadata:
+    llm: str
     model: str
     timestamp: str
+    seed: Optional[int]
     audio_tags: Dict[str, Any]
     genre_tags: List[Tuple[str, float]]
     instrument_tags: List[Tuple[str, float]]
@@ -42,6 +44,7 @@ class GenerateImage:
         song_name: str,
         img_prompt: str,
         num_inference_steps: int,
+        seed: Optional[int] = None,
         model_name: str = "stabilityai/stable-diffusion-xl-base-1.0",
         guidance_scale: float = 6.5,
         height: int = 1024,
@@ -58,12 +61,13 @@ class GenerateImage:
         )
         self.img_prompt = img_prompt
         self.num_inference_steps = int(num_inference_steps)
+        self.seed = seed
         self.model_name = model_name
         self.guidance_scale = float(guidance_scale)
         self.height = int(height)
         self.width = int(width)
         self.negative_prompt = negative_prompt
-        self.timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
 
         self.device = self._pick_device()
         self.dtype = self._pick_dtype(self.device)
@@ -133,6 +137,10 @@ class GenerateImage:
         )
 
         pipe = self.load_model()
+        generator = None
+        if self.seed is not None:
+            generator = torch.Generator(device="cpu").manual_seed(self.seed)
+
         out = pipe(
             prompt=prompt,
             negative_prompt=self.negative_prompt,
@@ -140,6 +148,7 @@ class GenerateImage:
             guidance_scale=self.guidance_scale,
             height=self.height,
             width=self.width,
+            generator=generator,
             return_dict=True,
             output_type="pil",
         )
@@ -164,8 +173,10 @@ class GenerateImage:
     ) -> Path:
         pipe = self.load_model()
         meta = ImageMetadata(
-            model=self.llm,
+            llm=self.llm,
+            model=self.model_name,
             timestamp=self.timestamp,
+            seed=self.seed,
             audio_tags=audio_tags,
             genre_tags=genre_tags,
             instrument_tags=instrument_tags,

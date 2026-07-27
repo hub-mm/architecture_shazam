@@ -1,10 +1,9 @@
 // ./client/src/components/Footer.jsx
 import React from "react";
-import { Link } from "react-router-dom";
 
 import './Footer.css';
 
-export default function Navbar({ currentUser, onLogout }) {
+export default function Footer() {
     return (
         <footer className="footer-menu">
             <p>©ArchitectureShazam</p>

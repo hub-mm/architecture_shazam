@@ -1,21 +1,28 @@
 // ./client/src/hooks/loadMyImages.jsx
 import { useState, useEffect, useCallback } from "react";
 
-export function loadMyImages() {
+export function useMyImages(enabled = true) {
     const [images, setImages] = useState([]);
-    const [loading, setLoading] = useState(false);
+    const [loadingImages, setLoadingImages] = useState(false);
 
-    const reload = useCallback(async () => {
-        setLoading(true);
-        const res = await fetch('/api/my_images', { credentials: 'include' });
-        const json = await res.json();
-        if (res.ok) setImages(json.images);
-        setLoading(false);
-    }, []);
+    const reloadImages = useCallback(async () => {
+        if (!enabled) {
+            setImages([]);
+            return;
+        }
+        setLoadingImages(true);
+        try {
+            const res = await fetch('/api/my_images', { credentials: 'include' });
+            const json = await res.json();
+            setImages(res.ok ? (json.images || []) : []);
+        } finally {
+            setLoadingImages(false);
+        }
+    }, [enabled]);
 
     useEffect(() => {
-        reload();
-    }, [reload]);
+        reloadImages();
+    }, [reloadImages]);
 
-    return { images, loading, reload };
+    return { images, loadingImages, reloadImages };
 }

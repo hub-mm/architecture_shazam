@@ -28,7 +28,7 @@ export default function ModelWithActions({
         .replace(/\.(png|jpe?g|webp|obj|glb|fbx)$/i, '')
         .replace(/_(thumb|preview)$/i, '')
         .replace(/_\d{8}_\d{6}$/, '')
-        .replace(/[_\.]+/g, ' ')
+        .replace(/[_.]+/g, ' ')
         .trim();
 
     const handleDelete = async () => {

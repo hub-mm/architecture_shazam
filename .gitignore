@@ -2,6 +2,7 @@
 
 # Ignore Python virtualenvs
 arch_shazam/
+.venv/
 venv/
 __pycache__/
 
@@ -19,6 +20,8 @@ params.json
 /models
 /shap-e
 /shap_e_model_cache
+/pytorch3d
+/src/shap-e
 
 # Tunes
 /tunes

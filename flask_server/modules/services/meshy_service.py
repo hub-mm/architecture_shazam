@@ -56,7 +56,7 @@ class MeshyService:
     def _safe_filename(self, base: str, ext: str = ".glb") -> str:
         """Sanitize a base name and append timestamp + extension."""
         slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", base).strip("_")
-        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         return f"{slug or 'model'}_{ts}{ext}"
 
     def _post(self, path: str, json: Dict[str, Any]) -> Dict[str, Any]:

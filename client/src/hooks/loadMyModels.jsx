@@ -1,17 +1,24 @@
 // ./client/src/hooks/loadMyModels.jsx
 import { useState, useEffect, useCallback } from "react";
 
-export function loadMyModels() {
+export function useMyModels(enabled = true) {
     const [models, setModels] = useState([]);
     const [loadingModels, setLoadingModels] = useState(false);
 
     const reloadModels = useCallback(async () => {
+        if (!enabled) {
+            setModels([]);
+            return;
+        }
         setLoadingModels(true);
-        const res = await fetch('/api/my_models', { credentials: 'include' });
-        const json = await res.json();
-        if (res.ok) setModels(json.models || []);
-        setLoadingModels(false);
-    }, []);
+        try {
+            const res = await fetch('/api/my_models', { credentials: 'include' });
+            const json = await res.json();
+            setModels(res.ok ? (json.models || []) : []);
+        } finally {
+            setLoadingModels(false);
+        }
+    }, [enabled]);
 
     useEffect(() => { reloadModels(); }, [reloadModels]);
 

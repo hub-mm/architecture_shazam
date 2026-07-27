@@ -1,14 +1,21 @@
 // ./client/src/pages/GalleryPage.jsx
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
+import { Link } from 'react-router-dom';
 import ImageGallery from '../components/ImageGallery';
-import ModelGallery from '../components/ModelGallery';
-import { loadMyImages } from '../hooks/loadMyImages';
-import { loadMyModels } from '../hooks/loadMyModels';
+import { useMyImages } from '../hooks/loadMyImages';
+import { useMyModels } from '../hooks/loadMyModels';
 import "./GalleryPage.css";
 
-export default function GalleryPage() {
-    const { images, loadingImages, reloadImages } = loadMyImages();
-    const { models, loadingModels, reloadModels } = loadMyModels();
+const ModelGallery = lazy(() => import('../components/ModelGallery'));
+
+export default function GalleryPage({ user }) {
+    const { images, loadingImages, reloadImages } = useMyImages(Boolean(user));
+    const { models, loadingModels, reloadModels } = useMyModels(Boolean(user));
+
+    if (user === undefined) return <p>Checking your session…</p>;
+    if (!user) {
+        return <p>Please <Link to="/login">log in</Link> to view your gallery.</p>;
+    }
 
     return (
         <div className="gallery-page">
@@ -25,7 +32,9 @@ export default function GalleryPage() {
                 <details className="gallery-area" open>
                     <summary>Model Gallery</summary>
                     <div className="gallery-content">
-                        <ModelGallery models={models} onReload={reloadModels} />
+                        <Suspense fallback={<p>Loading 3D gallery…</p>}>
+                            <ModelGallery models={models} onReload={reloadModels} />
+                        </Suspense>
                     </div>
                 </details>
             )}

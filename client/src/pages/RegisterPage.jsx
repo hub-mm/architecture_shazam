@@ -28,7 +28,11 @@ export default function RegisterPage() {
             return;
         }
         if (form.password !== form.confirm) {
-            setError('Password do not match');
+            setError('Passwords do not match');
+            return;
+        }
+        if (form.password.length < 8) {
+            setError('Password must be at least 8 characters');
             return;
         }
 
@@ -36,6 +40,7 @@ export default function RegisterPage() {
         try {
             const res = await fetch('/api/register', {
                 method: 'POST',
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     username: form.username,

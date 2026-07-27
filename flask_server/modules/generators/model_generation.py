@@ -172,7 +172,7 @@ class Generate3d:
         )
 
         for idx, latent in enumerate(latents):
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             filename = f"{song_title}_{timestamp}.obj"
             path: Path = out_dir / filename
 

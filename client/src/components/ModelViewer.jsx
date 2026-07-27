@@ -6,25 +6,19 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // import './ModelViewer.css';
 
+function ObjModel({ url }) {
+    const obj = useLoader(OBJLoader, url);
+    return <primitive object={obj} />;
+}
+
+function GltfModel({ url }) {
+    const gltf = useLoader(GLTFLoader, url);
+    return <primitive object={gltf.scene} />;
+}
+
 function AnyModel({ url }) {
     const ext = (url.split('.').pop() || '').toLowerCase().split('?')[0];
-
-    if (ext === 'obj') {
-        const obj = useLoader(OBJLoader, url);
-        return (
-            <group>
-                <primitive object={obj} />
-            </group>
-        );
-    }
-
-    // default: glb/gltf
-    const gltf = useLoader(GLTFLoader, url);
-    return (
-        <group>
-            <primitive object={gltf.scene} />
-        </group>
-    );
+    return ext === 'obj' ? <ObjModel url={url} /> : <GltfModel url={url} />;
 }
 
 export default function ModelViewer({ url, height = 420 }) {

@@ -98,7 +98,6 @@ class Analysis(db.Model):
     artist: so.Mapped[Optional[str]] = so.mapped_column(sa.String(255))
     album: so.Mapped[Optional[str]] = so.mapped_column(sa.String(255))
     release: so.Mapped[Optional[str]] = so.mapped_column(sa.String(64))
-    audio_path: so.Mapped[Optional[str]] = so.mapped_column(sa.String(1024))
 
     features: so.Mapped[Dict[str, Any]] = so.mapped_column(sa.JSON, nullable=False)
     genres: so.Mapped[List[Tuple[str, float]]] = so.mapped_column(

@@ -7,7 +7,10 @@ export default function useLogout(onClientClear) {
 
     return useCallback(async () => {
         try {
-            const res = await fetch('/api/logout', { method: 'POST' })
+            const res = await fetch('/api/logout', {
+                method: 'POST',
+                credentials: 'include'
+            })
             if (!res.ok) throw new Error('Logout failed');
 
             onClientClear?.();
